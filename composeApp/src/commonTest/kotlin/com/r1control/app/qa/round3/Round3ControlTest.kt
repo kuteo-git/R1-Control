@@ -134,7 +134,7 @@ class Round3ControlTest {
         val feed = SpeakerFeed(speaker, backgroundScope)
         val store = musicStore(speaker, feed, backgroundScope)
         val control = ControlViewModel(feed, speaker, store, backgroundScope)
-        val mini = MiniPlayerViewModel(feed, speaker, store, backgroundScope)
+        val mini = MiniPlayerViewModel(feed, store, backgroundScope)
         backgroundScope.launch { control.state.collect {} }
         backgroundScope.launch { mini.state.collect {} }
         runCurrent()

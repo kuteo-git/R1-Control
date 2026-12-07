@@ -47,6 +47,8 @@ class PlaylistActions(
     val onShuffle: () -> Unit = {},
     val onMove: (Int, Int) -> Unit = { _, _ -> },
     val onRemove: (Track) -> Unit = {},
+    /** A song into the myTube cast's queue; null while no cast plays, and no button is drawn. */
+    val onQueue: ((Track) -> Unit)? = null,
     /** An empty playlist's way in: the Music tab's search, its field focused. */
     val onFindSongs: () -> Unit = {},
 )
@@ -57,6 +59,7 @@ class PlaylistActions(
  */
 @Composable
 fun PlaylistScreen(viewModel: PlaylistViewModel, onGone: () -> Unit, onFindSongs: () -> Unit) {
+    val casting by viewModel.casting.collectAsState()
     val state by viewModel.state.collectAsState()
     val mark by viewModel.mark.collectAsState()
     PlaylistContent(
@@ -64,6 +67,7 @@ fun PlaylistScreen(viewModel: PlaylistViewModel, onGone: () -> Unit, onFindSongs
         PlaylistActions(
             onPlay = viewModel::onPlay, onShuffle = viewModel::onShuffle,
             onMove = viewModel::onMove, onRemove = viewModel::onRemove,
+            onQueue = if (casting) viewModel::onQueue else null,
             onFindSongs = onFindSongs,
         ),
         onGone,
@@ -101,6 +105,7 @@ fun PlaylistContent(state: PlaylistPageState, mark: SongMark, actions: PlaylistA
                     songItems(
                         strings, state.songs, mark, drag, list,
                         onPlay = actions.onPlay, onMove = actions.onMove, onRemove = actions.onRemove, onAdd = null,
+                        onQueue = actions.onQueue,
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package com.r1control.app.ui.music
 
+import com.r1control.app.domain.usecase.CommandOutcome
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaStatus
@@ -76,6 +77,8 @@ data class MusicState(
     val shelf: ShelfState,
     val picker: Picker,
     val request: PlayRequest,
+    /** A song that could not be added to the cast's queue. */
+    val castAdd: Problem = Problem.None,
 ) {
     /**
      * Whether songs can go into a playlist: only while the playlists are read.
@@ -87,7 +90,7 @@ data class MusicState(
     val problem: Problem
         get() = when (request) {
             is PlayRequest.Failed -> Problem.Failed(request.error)
-            PlayRequest.None, is PlayRequest.Starting -> Problem.None
+            PlayRequest.None, is PlayRequest.Starting -> castAdd
         }
 }
 
@@ -142,7 +145,7 @@ class MusicViewModel(
         data class Adding(val songs: List<Track>) : Ask
     }
 
-    private data class Own(val phase: MusicPhase, val recents: List<RecentSearch>, val ask: Ask)
+    private data class Own(val phase: MusicPhase, val recents: List<RecentSearch>, val ask: Ask, val castAdd: Problem = Problem.None)
 
     private val queryFlow = MutableStateFlow("")
     private val focusAsked = MutableStateFlow(false)
@@ -181,7 +184,7 @@ class MusicViewModel(
                 },
             )
         }
-        return MusicState(phase, results, own.recents, shelf, picker, lists.request)
+        return MusicState(phase, results, own.recents, shelf, picker, lists.request, own.castAdd)
     }
 
     fun onQuery(text: String) {
@@ -230,6 +233,17 @@ class MusicViewModel(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             store.play(phase.ref, index)
             feed.refresh()
+        }
+    }
+
+    /** Whether a result row offers the cast's queue. */
+    val casting: StateFlow<Boolean> = store.casting
+
+    /** Adds a result to the myTube cast's queue. */
+    fun onQueue(track: Track) {
+        scope.launch {
+            val outcome = store.castAdd(track)
+            own.value = own.value.copy(castAdd = (outcome as? CommandOutcome.Failed)?.let { Problem.Failed(it.error) } ?: Problem.None)
         }
     }
 

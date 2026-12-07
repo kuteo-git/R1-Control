@@ -193,6 +193,8 @@ interface Strings {
     fun playingFromPlaylist(name: String): String
     val playingFromResults: String
     val playingFromSpeaker: String
+    val playingFromMytube: String
+    val addToCast: String
     val nowPlayingNothing: String
     val playlistEmptyHint: String
     val playlistsUnreadable: String
@@ -492,6 +494,8 @@ object EnglishStrings : Strings {
     override fun playingFromPlaylist(name: String) = "Playing from $name"
     override val playingFromResults = "Playing from search results"
     override val playingFromSpeaker = "Playing from the speaker's own queue"
+    override val playingFromMytube = "Playing from myTube's cast"
+    override val addToCast = "Add to myTube's queue"
     override val nowPlayingNothing = "Nothing is playing. Find a song to play on the speaker."
     override val playlistEmptyHint = "No songs yet. Search for music and tap the add button on a song."
     override val playlistsUnreadable = "The saved playlists could not be read, so none are shown. Nothing was changed."
@@ -798,6 +802,8 @@ object VietnameseStrings : Strings {
     override fun playingFromPlaylist(name: String) = "Đang phát từ $name"
     override val playingFromResults = "Đang phát từ kết quả tìm kiếm"
     override val playingFromSpeaker = "Đang phát từ hàng đợi của loa"
+    override val playingFromMytube = "Đang phát từ Mytube"
+    override val addToCast = "Thêm vào hàng đợi Mytube"
     override val nowPlayingNothing = "Loa chưa phát gì. Tìm một bài để phát trên loa."
     override val playlistEmptyHint = "Chưa có bài nào. Tìm nhạc rồi bấm nút thêm ở một bài."
     override val playlistsUnreadable = "Không đọc được các danh sách phát đã lưu nên chưa hiện danh sách nào. Dữ liệu vẫn được giữ nguyên."

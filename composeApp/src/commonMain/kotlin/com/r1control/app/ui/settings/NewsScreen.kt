@@ -161,7 +161,7 @@ private fun LazyListScope.loadedItems(
         enabled = on,
         onMove = actions.onMoved,
         onRemove = null,
-        canRemove = false,
+        canRemove = { false },
         handleLabel = { strings.reorderCategory(strings.newsCategory(it.key)) },
         removeLabel = { "" },
         rowModifier = Modifier.padding(horizontal = Space.Small),

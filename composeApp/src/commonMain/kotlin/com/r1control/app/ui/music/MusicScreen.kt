@@ -94,6 +94,8 @@ class MusicActions(
     val onPlay: (Int) -> Unit = {},
     val onMove: (Int, Int) -> Unit = { _, _ -> },
     val onRemove: (Track) -> Unit = {},
+    /** One result into the myTube cast's queue; null while no cast plays, and no button is drawn. */
+    val onQueue: ((Track) -> Unit)? = null,
     /** One song, or every result. Opens the playlist sheet. */
     val onAdd: (List<Track>) -> Unit = {},
     val onPick: (PlaylistId) -> Unit = {},
@@ -110,6 +112,7 @@ class MusicActions(
 
 @Composable
 fun MusicScreen(viewModel: MusicViewModel, onOpen: (Page) -> Unit) {
+    val casting by viewModel.casting.collectAsState()
     val state by viewModel.state.collectAsState()
     val query by viewModel.query.collectAsState()
     val mark by viewModel.mark.collectAsState()
@@ -128,6 +131,7 @@ fun MusicScreen(viewModel: MusicViewModel, onOpen: (Page) -> Unit) {
             onMove = viewModel::onMove,
             onRemove = viewModel::onRemove,
             onAdd = viewModel::onAddToPlaylist,
+            onQueue = if (casting) viewModel::onQueue else null,
             onPick = viewModel::onPick,
             onPickNew = viewModel::onPickNew,
             onPickerDismiss = viewModel::onPickerDismiss,
@@ -434,6 +438,7 @@ private fun LazyListScope.resultItems(
         strings, results, mark, drag, list,
         onPlay = actions.onPlay, onMove = actions.onMove, onRemove = actions.onRemove,
         onAdd = if (state.canAdd) ({ actions.onAdd(listOf(it)) }) else null,
+        onQueue = actions.onQueue,
     )
 }
 

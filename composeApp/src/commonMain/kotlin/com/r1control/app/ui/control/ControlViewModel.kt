@@ -11,7 +11,6 @@ import com.r1control.app.domain.usecase.CommandOutcome
 import com.r1control.app.domain.usecase.MusicStore
 import com.r1control.app.domain.usecase.SpeakerFeed
 import com.r1control.app.domain.usecase.SpeakerView
-import com.r1control.app.domain.usecase.Transport
 import com.r1control.app.domain.usecase.VolumeSetter
 import com.r1control.app.domain.usecase.command
 import com.r1control.app.ui.CommandProblem
@@ -120,7 +119,7 @@ class ControlViewModel(
     /** How long a pressed "end the conversation" stays away waiting for the R1 to go idle; its stop chime takes a second or two. */
     endHoldMillis: Long = END_HOLD_MILLIS,
 ) {
-    private val transport = Transport(speaker)
+    private val transport = store.transport
     private val commandProblem = CommandProblem(feed, scope)
     private val volumeHold = HeldValue<Int>(scope, holdMillis)
     private val seekHold = HeldValue<Int>(scope, holdMillis)

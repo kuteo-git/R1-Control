@@ -1,5 +1,6 @@
 package com.r1control.app.data
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.data.remote.dto.MediaStateDto
 import com.r1control.app.data.remote.newHttpClient
 import com.r1control.app.data.remote.toDomain
@@ -45,7 +46,7 @@ class QaWireTest {
     }
 
     private fun repo(state: String = fixture("state_idle.json"), media: String = fixture("media_playing.json")) =
-        HttpSpeakerRepository(newHttpClient(engine(state, media)), prefs)
+        HttpSpeakerRepository(newHttpClient(engine(state, media)), prefs, FakeCast())
 
     /** state_idle.json with the chat line the charter measured ("Đang tải bài ... của ..."). */
     private fun stateWithChat(): String {
@@ -95,7 +96,7 @@ class QaWireTest {
 
     @Test fun aSpeakerThatAnswersNotFoundIsARefusalNotUnreachable() = runTest {
         val engine = MockEngine { respond("404", HttpStatusCode.NotFound, headersOf(HttpHeaders.ContentType, "text/plain")) }
-        val error = assertFailsWith<SpeakerException> { HttpSpeakerRepository(newHttpClient(engine), prefs).snapshot() }
+        val error = assertFailsWith<SpeakerException> { HttpSpeakerRepository(newHttpClient(engine), prefs, FakeCast()).snapshot() }
         assertIs<SpeakerException.Refused>(error)
     }
 

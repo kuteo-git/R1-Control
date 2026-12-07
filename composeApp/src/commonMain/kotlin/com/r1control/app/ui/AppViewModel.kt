@@ -96,12 +96,12 @@ class AppModels(container: AppContainer, scope: CoroutineScope) {
 
     /** Built before the view models that read it: the only owner of song lists, the playing pointer and the one play request. */
     val store = MusicStore(
-        container.speaker, container.preferences, feed, scope,
+        container.speaker, container.castRepository, container.preferences, feed, scope,
         random = Random.Default, nowMillis = { Clock.System.now().toEpochMilliseconds() },
     )
     val control = ControlViewModel(feed, container.speaker, store, scope)
     val music = MusicViewModel(container.searchMusic, container.preferences, store, feed, scope)
-    val mini = MiniPlayerViewModel(feed, container.speaker, store, scope)
+    val mini = MiniPlayerViewModel(feed, store, scope)
     val nowPlaying = NowPlayingViewModel(store, feed, scope)
     val chat = ChatViewModel(feed, container.sendChat, scope)
     val ha = HaViewModel(container.haSettings, container.ha, container.foreground, scope, container.haLayout, container.dashboardImporter)

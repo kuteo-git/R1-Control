@@ -1,5 +1,11 @@
 package com.r1control.app.domain.usecase
 
+import com.r1control.app.domain.model.CastLink
+import com.r1control.app.domain.model.CastSession
+import com.r1control.app.domain.model.adding
+import com.r1control.app.domain.model.moving
+import com.r1control.app.domain.model.removing
+import com.r1control.app.domain.repository.CastRepository
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaState
@@ -137,6 +143,7 @@ sealed interface PlaylistLookup {
  */
 class MusicStore(
     private val speaker: SpeakerRepository,
+    private val cast: CastRepository,
     private val preferences: PreferencesRepository,
     private val feed: SpeakerFeed,
     private val scope: CoroutineScope,
@@ -148,13 +155,25 @@ class MusicStore(
 
     val state: StateFlow<MusicLists> = lists.asStateFlow()
 
+    /** Whether the speaker plays a myTube cast whose queue a song can be added to. */
+    val casting: StateFlow<Boolean> = feed.view.map { castReadOf(it) != null }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The player's buttons, for every screen that draws them. */
+    val transport = Transport(speaker, cast, feed)
+
     /**
      * Whether a Next would do anything, from the latest reading: what both
      * cards draw Next from. A stale reading counts (the card still shows the
      * song); connecting and offline are false.
      */
     val canNext: StateFlow<Boolean> = combine(feed.view, lists) { view, held ->
-        mediaOf(view)?.let { moveFor(held, it) != NextMove.None } ?: false
+        val read = castReadOf(view)
+        when {
+            read != null -> read.session.hasNext
+            castLinkOf(view) != null -> false
+            else -> mediaOf(view)?.let { moveFor(held, it) != NextMove.None } ?: false
+        }
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     init {
@@ -284,6 +303,7 @@ class MusicStore(
      * (downloading, which is [NextMove.None]) and a double tap skips one song.
      */
     suspend fun next(): CommandOutcome = sending.withLock {
+        castLinkOf(feed.view.value)?.let { link -> return@withLock command { cast.next(link) }.also { settle(it) } }
         val held = lists.value
         val media = mediaOf(feed.view.value) ?: return@withLock CommandOutcome.Done
         when (val move = moveFor(held, media)) {
@@ -367,6 +387,33 @@ class MusicStore(
         val playing = held.playing
         val songs = if (playing is Playing.FromList) held.songs(playing.ref) else SongList.Empty
         return nextMove(playing, songs, media)
+    }
+
+    // A myTube cast's queue: kept on its gateway, edited there, read back with the next reading.
+    // An edit sent over a queue that changed since (another phone, myTube itself) is refused by
+    // the gateway, and the reading that follows shows the queue as it is.
+
+    /** Plays the cast's song at [index]. */
+    suspend fun castJump(index: Int): CommandOutcome = castEdit { link, _ -> cast.jump(link, index) }
+
+    suspend fun castRemove(index: Int): CommandOutcome = castEdit { link, session ->
+        session.removing(index)?.let { cast.replaceQueue(link, session.version, it) }
+    }
+
+    suspend fun castMove(from: Int, to: Int): CommandOutcome = castEdit { link, session ->
+        session.moving(from, to)?.let { cast.replaceQueue(link, session.version, it) }
+    }
+
+    /** Adds a song found on this phone to the cast's end, writing it to myTube's catalogue first. */
+    suspend fun castAdd(track: Track): CommandOutcome = castEdit { link, session ->
+        cast.replaceQueue(link, session.version, session.adding(cast.catalogue(link, track)))
+    }
+
+    private suspend inline fun castEdit(
+        crossinline edit: suspend (CastLink.Mytube, CastSession) -> Unit,
+    ): CommandOutcome = sending.withLock {
+        val read = castReadOf(feed.view.value) ?: return@withLock CommandOutcome.Done
+        command { edit(read.link, read.session) }.also { feed.refresh() }
     }
 
     private fun mediaOf(view: SpeakerView): MediaState? = when (view) {

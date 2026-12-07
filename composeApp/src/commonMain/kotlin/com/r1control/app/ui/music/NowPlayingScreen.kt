@@ -113,6 +113,24 @@ fun NowPlayingContent(page: NowPlayingPage, mark: SongMark, actions: NowPlayingA
                 )
             }
         }
+        is NowPlayingPage.FromCast -> {
+            val songs = remember(page.queue) { SongList.of(page.queue) }
+            PlayingList(songs, page.currentId) { list, drag ->
+                item(key = "header") {
+                    Header(strings.playingFromMytube, songs.tracks.firstOrNull { it.id == page.currentId }, shuffled = false, onClick = null)
+                }
+                // The lit row is the cast's place, not the speaker's id: that names the song, which a
+                // queue may hold twice, and reads `<id>~narrated` while narration plays.
+                songItems(
+                    strings, songs, SongMark.OnSpeaker(page.currentId), drag, list,
+                    onPlay = actions.onPlay,
+                    onMove = actions.onMove,
+                    onRemove = actions.onRemove,
+                    onAdd = null,
+                    removable = { it.id != page.currentId },
+                )
+            }
+        }
         is NowPlayingPage.FromSpeaker -> {
             val songs = remember(page.queue) { SongList.of(page.queue) }
             PlayingList(songs, page.currentId) { _, _ ->
@@ -212,6 +230,20 @@ private fun NowPlayingShuffledPreview() = PreviewHost(EnglishStrings) {
         NowPlayingPage.FromApp(PlaySource.SearchResults, ListRef.Results(1), PlayOrder.Shuffled(listOf("c", "a", "b")), listOf(tracks[2], tracks[0], tracks[1]), "a"),
         SongMark.OnSpeaker("a"), NowPlayingActions(),
     )
+}
+
+@Preview
+@Composable
+private fun NowPlayingFromCastPreview() = PreviewHost(EnglishStrings) {
+    val rows = castRows(tracks)
+    NowPlayingContent(NowPlayingPage.FromCast(rows, rows[1].id), SongMark.None, NowPlayingActions())
+}
+
+@Preview
+@Composable
+private fun NowPlayingFromCastVietnamesePreview() = PreviewHost(VietnameseStrings) {
+    val rows = castRows(tracks + tracks.first())
+    NowPlayingContent(NowPlayingPage.FromCast(rows, rows[0].id), SongMark.None, NowPlayingActions())
 }
 
 @Preview

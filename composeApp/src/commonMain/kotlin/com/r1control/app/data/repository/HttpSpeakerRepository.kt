@@ -19,12 +19,15 @@ import com.r1control.app.data.remote.toVoiceActivity
 import com.r1control.app.data.remote.toVoiceControls
 import com.r1control.app.data.remote.toVolume
 import com.r1control.app.domain.model.BluetoothState
+import com.r1control.app.domain.model.Cast
+import com.r1control.app.domain.model.MediaState
 import com.r1control.app.domain.model.NewsSettings
 import com.r1control.app.domain.model.R1Address
 import com.r1control.app.domain.model.SavedAddress
 import com.r1control.app.domain.model.SpeakerSettings
 import com.r1control.app.domain.model.SpeakerSnapshot
 import com.r1control.app.domain.model.Track
+import com.r1control.app.domain.repository.CastRepository
 import com.r1control.app.domain.repository.PreferencesRepository
 import com.r1control.app.domain.repository.SpeakerException
 import com.r1control.app.domain.repository.SpeakerRepository
@@ -45,6 +48,7 @@ import kotlinx.serialization.encodeToString
 class HttpSpeakerRepository(
     client: HttpClient,
     private val preferences: PreferencesRepository,
+    private val cast: CastRepository,
 ) : SpeakerRepository {
 
     private val http = R1Http(client)
@@ -61,12 +65,27 @@ class HttpSpeakerRepository(
                 voice = s.toVoiceActivity(),
                 voiceAwake = s.voiceAwake ?: false,
                 chat = s.toChat(),
-                media = media.await().toDomain(),
+                media = withCast(media.await().toDomain()),
                 bluetooth = bluetooth.await().toDomain(),
                 voiceControls = s.toVoiceControls(),
                 settings = s.toSettings(),
             )
         }
+    }
+
+    /**
+     * A cast song's queue is the gateway's, not the speaker's (the speaker holds one song of it),
+     * so it is read in the same reading: every screen sees the speaker and its cast together.
+     * A gateway that does not answer leaves the cast [Cast.Unread]; one that has ended it is none.
+     */
+    private suspend fun withCast(media: MediaState): MediaState {
+        val named = media.cast as? Cast.Unread ?: return media
+        val session = try {
+            cast.session(named.link)
+        } catch (_: SpeakerException) {
+            return media
+        }
+        return media.copy(cast = if (session.ended) Cast.None else Cast.Read(named.link, session))
     }
 
     override suspend fun settings(): SpeakerSettings =

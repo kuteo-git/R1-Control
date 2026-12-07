@@ -219,7 +219,7 @@ val HandleHeight = 48.dp
  *   an edge and feeds the distance actually scrolled back into [ListDrag.dragBy].
  * - [onMove] is called once, on release, with the indexes into [items] as they
  *   were when the row was picked up.
- * - The X is disabled, not hidden, when [canRemove] is false (one row left);
+ * - A row's X is disabled, not hidden, when [canRemove] says no (one row left, a cast's playing song);
  *   [onRemove] null draws no X: the news categories have none.
  * - [enabled] false: the handle is dimmed and has no gesture, the X likewise.
  * - The handle carries "Move up" and "Move down" for a screen reader, which
@@ -236,7 +236,7 @@ fun <T> LazyListScope.editableItems(
     enabled: Boolean,
     onMove: (from: Int, to: Int) -> Unit,
     onRemove: ((T) -> Unit)?,
-    canRemove: Boolean,
+    canRemove: (T) -> Boolean,
     handleLabel: (T) -> String,
     removeLabel: (T) -> String,
     /** Applied to every row: the side margin of the page the list is in. */
@@ -328,7 +328,7 @@ fun <T> LazyListScope.editableItems(
             )
             row(item)
             if (onRemove != null) {
-                IconTap(R1Icons.Close, removeLabel(item), { onRemove(item) }, enabled = enabled && canRemove, tint = Tokens.OnGroundMuted)
+                IconTap(R1Icons.Close, removeLabel(item), { onRemove(item) }, enabled = enabled && canRemove(item), tint = Tokens.OnGroundMuted)
             }
         }
     }

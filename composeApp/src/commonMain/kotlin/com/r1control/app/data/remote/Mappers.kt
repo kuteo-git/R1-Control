@@ -1,6 +1,9 @@
 package com.r1control.app.data.remote
 
+
 import com.r1control.app.data.remote.dto.BtStateDto
+import com.r1control.app.data.remote.dto.CastLinkDto
+import com.r1control.app.data.remote.dto.CastSessionDto
 import com.r1control.app.data.remote.dto.ChatDto
 import com.r1control.app.data.remote.dto.MediaStateDto
 import com.r1control.app.data.remote.dto.StateDto
@@ -9,6 +12,9 @@ import com.r1control.app.data.remote.dto.VoicesDto
 import com.r1control.app.domain.model.AudioSettings
 import com.r1control.app.domain.model.BluetoothDevice
 import com.r1control.app.domain.model.BluetoothState
+import com.r1control.app.domain.model.Cast
+import com.r1control.app.domain.model.CastLink
+import com.r1control.app.domain.model.CastSession
 import com.r1control.app.domain.model.ChatMessage
 import com.r1control.app.domain.model.EqBand
 import com.r1control.app.domain.model.MediaState
@@ -112,7 +118,43 @@ fun MediaStateDto.toDomain(): MediaState = MediaState(
     positionS = positionS ?: 0,
     downloadPercent = downloadPercent ?: -1,
     queue = queue.toTracks(),
+    cast = cast.toDomain(),
 )
+
+/** The cast the speaker names, not yet read from its gateway ([HttpSpeakerRepository] reads it). */
+fun CastLinkDto?.toDomain(): Cast {
+    val gateway = this?.gateway.orEmpty().trimEnd('/')
+    val session = this?.sessionId.orEmpty()
+    return if (gateway.isNotEmpty() && session.isNotEmpty()) Cast.Unread(CastLink.Mytube(gateway, session)) else Cast.None
+}
+
+/** [gateway] resolves the thumbnails the gateway keeps itself, which it names by path only. */
+fun CastSessionDto.toDomain(gateway: String): CastSession = CastSession(
+    queue = queue.orEmpty().mapNotNull { item ->
+        val id = item.videoId.orEmpty()
+        if (id.isEmpty()) return@mapNotNull null
+        val thumb = item.thumbnailUrl.orEmpty()
+        Track(
+            id = id,
+            title = item.title.orEmpty(),
+            artist = item.channel.orEmpty(),
+            duration = clock(item.durationS ?: 0),
+            thumbnailUrl = if (thumb.startsWith("/")) gateway + thumb else thumb,
+        )
+    },
+    currentIndex = currentIndex ?: 0,
+    version = version ?: 0,
+    ended = state == "ended",
+)
+
+/** A length as the R1 writes one (`4:05`, `1:59:56`), empty when not known. */
+private fun clock(seconds: Int): String = when {
+    seconds <= 0 -> ""
+    seconds >= 3600 -> "${seconds / 3600}:${pad(seconds / 60 % 60)}:${pad(seconds % 60)}"
+    else -> "${seconds / 60}:${pad(seconds % 60)}"
+}
+
+private fun pad(n: Int) = n.toString().padStart(2, '0')
 
 fun BtStateDto.toDomain(): BluetoothState = BluetoothState(
     supported = supported ?: false,

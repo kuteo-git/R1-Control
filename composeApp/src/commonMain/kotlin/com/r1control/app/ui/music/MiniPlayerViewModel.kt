@@ -5,7 +5,6 @@ import com.r1control.app.domain.repository.SpeakerRepository
 import com.r1control.app.domain.usecase.MusicStore
 import com.r1control.app.domain.usecase.SpeakerFeed
 import com.r1control.app.domain.usecase.SpeakerView
-import com.r1control.app.domain.usecase.Transport
 import com.r1control.app.ui.CommandProblem
 import com.r1control.app.ui.Problem
 import kotlinx.coroutines.CoroutineScope
@@ -39,11 +38,10 @@ sealed interface MiniState {
 /** The small bar above the tab bar while music plays on the R1. */
 class MiniPlayerViewModel(
     private val feed: SpeakerFeed,
-    speaker: SpeakerRepository,
     private val store: MusicStore,
     private val scope: CoroutineScope,
 ) {
-    private val transport = Transport(speaker)
+    private val transport = store.transport
     private val commandProblem = CommandProblem(feed, scope)
 
     val state: StateFlow<MiniState> = combine(feed.view, store.canNext, commandProblem.flow) { view, canNext, command ->

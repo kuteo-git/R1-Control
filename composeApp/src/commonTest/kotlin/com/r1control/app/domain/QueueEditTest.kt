@@ -1,5 +1,6 @@
 package com.r1control.app.domain
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaStatus
@@ -61,7 +62,7 @@ class QueueEditTest {
     private class Rig(val speaker: QueueSpeaker, scope: kotlinx.coroutines.CoroutineScope) {
         val feed = SpeakerFeed(speaker, scope)
         private var clock = 1_000L
-        val store = MusicStore(speaker, MemoryPreferences(), feed, scope, Random(1)) { clock++ }
+        val store = MusicStore(speaker, FakeCast(), MemoryPreferences(), feed, scope, Random(1)) { clock++ }
     }
 
     private fun TestScope.rig(speaker: QueueSpeaker = QueueSpeaker()) = Rig(speaker, backgroundScope).also { runCurrent() }

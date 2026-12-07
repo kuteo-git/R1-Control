@@ -111,7 +111,7 @@ fun HaEditList(dashboard: HaDashboard, entities: List<HaEntity>, actions: HaEdit
                     }
                 }
             },
-            canRemove = true,
+            canRemove = { true },
             handleLabel = { row ->
                 when (row) {
                     is HaEditRow.Header -> strings.haReorderSection(row.title.ifEmpty { strings.haUntitledSection })

@@ -32,8 +32,14 @@ class NowPlayingViewModel(
     /** Read at the press, not from what was last drawn: the list may have moved on since. */
     private fun current(): NowPlayingPage.FromApp? = nowPlayingPageOf(store.state.value, feed.view.value) as? NowPlayingPage.FromApp
 
+    private fun page(): NowPlayingPage = nowPlayingPageOf(store.state.value, feed.view.value)
+
     /** A row of the playing list: plays from that place in the order the list is playing in. */
     fun onPlay(index: Int) {
+        if (page() is NowPlayingPage.FromCast) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castJump(index) }
+            return
+        }
         val page = current() ?: return
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             store.playFrom(page.ref, page.order, index)
@@ -42,12 +48,22 @@ class NowPlayingViewModel(
     }
 
     fun onRemove(track: Track) {
+        val cast = page() as? NowPlayingPage.FromCast
+        if (cast != null) {
+            val index = cast.queue.indexOfFirst { it.id == track.id }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castRemove(index) }
+            return
+        }
         val page = current() ?: return
         store.edit(page.ref, ListEdit.Remove(track.id))
     }
 
     /** Only a listed list offers the drag, so the indexes are the list's own. */
     fun onMove(from: Int, to: Int) {
+        if (page() is NowPlayingPage.FromCast) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castMove(from, to) }
+            return
+        }
         val page = current() ?: return
         if (!page.canReorder) return
         store.edit(page.ref, ListEdit.Move(from, to))

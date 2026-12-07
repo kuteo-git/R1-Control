@@ -27,6 +27,12 @@ R1 Control talks to the control server the R1 already runs (`http://<speaker>:80
   - Add one song from its row, or every result with "Add all".
   - A playlist's page has Shuffle, Play all, drag to reorder and X to remove.
 - **Mini player.** It appears on every tab and every music page, with Next and the time.
+- **Mytube casts.** When [Mytube](https://github.com/kuteo-git/Mytube) casts to the speaker, the Now playing page shows Mytube's whole queue, not the one song the speaker holds.
+  - Tap a row to jump to it, drag to reorder, or tap X to remove a song that is not playing.
+  - Play and pause, Next, seek and stop go to Mytube too, so the cast keeps running.
+  - Search results and playlist songs get a queue button that adds the song to the end.
+  - Mytube keeps the queue. If someone edits it in Mytube at the same moment, that edit wins and the page shows the queue as it is now.
+  - It needs xiaozhi-android 1.8.0 or later, which tells the app which cast the speaker plays.
 - **Chat.** Type to the assistant instead of speaking to it.
 - **Settings.**
   - Audio: loudness and equalizer.
@@ -90,6 +96,12 @@ App nói chuyện thẳng với control server có sẵn trên loa (`http://<loa
   - Thêm từng bài ngay trên dòng của bài đó, hoặc thêm cả kết quả tìm bằng "Thêm tất cả".
   - Trang playlist có Phát ngẫu nhiên, Phát tất cả, kéo để đổi thứ tự và X để xoá bài.
 - **Mini player.** Hiện ở mọi tab và mọi trang nhạc, có nút chuyển bài và thời gian.
+- **Cast từ Mytube.** Khi [Mytube](https://github.com/kuteo-git/Mytube) cast sang loa, trang Đang phát hiện cả hàng đợi của Mytube, không chỉ một bài loa đang giữ.
+  - Chạm một dòng để nhảy tới bài đó, kéo để đổi thứ tự, bấm X để xoá bài chưa phát.
+  - Phát/tạm dừng, chuyển bài, tua và dừng cũng đi qua Mytube, nên cast không bị ngắt.
+  - Kết quả tìm kiếm và bài trong playlist có thêm nút hàng đợi để thêm bài vào cuối.
+  - Mytube giữ hàng đợi. Nếu ai đó sửa hàng đợi trong Mytube cùng lúc, bản sửa đó được giữ và trang hiện hàng đợi mới nhất.
+  - Cần xiaozhi-android 1.8.0 trở lên, vì bản đó báo cho app biết loa đang phát cast nào.
 - **Trò chuyện.** Gõ chữ cho trợ lý thay vì nói.
 - **Cài đặt.**
   - Âm thanh: độ lớn và EQ.

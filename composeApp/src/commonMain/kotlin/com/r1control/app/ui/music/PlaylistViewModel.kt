@@ -78,6 +78,14 @@ class PlaylistViewModel(
     val mark: StateFlow<SongMark> = combine(store.state, feed.view) { lists, view -> songMarkOf(lists.request, view) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SongMark.None)
 
+    /** Whether a row offers the cast's queue. */
+    val casting: StateFlow<Boolean> = store.casting
+
+    /** Adds a song of this playlist to the myTube cast's queue. */
+    fun onQueue(track: Track) {
+        scope.launch { commandProblem.report(store.castAdd(track)) }
+    }
+
     /** A row: plays this playlist from it, in its order. */
     fun onPlay(index: Int) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {

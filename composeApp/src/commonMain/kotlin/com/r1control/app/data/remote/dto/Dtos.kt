@@ -66,7 +66,45 @@ data class MediaStateDto(
     @SerialName("position_s") val positionS: Int? = null,
     @SerialName("download_percent") val downloadPercent: Int? = null,
     val queue: List<TrackDto>? = null,
+    val cast: CastLinkDto? = null,
 )
+
+@Serializable
+data class CastLinkDto(
+    val gateway: String? = null,
+    @SerialName("session_id") val sessionId: String? = null,
+)
+
+/** A cast session as myTube's gateway answers `GET /api/cast/sessions/{id}`. */
+@Serializable
+data class CastSessionDto(
+    val state: String? = null,
+    val queue: List<CastItemDto>? = null,
+    @SerialName("current_index") val currentIndex: Int? = null,
+    val version: Int? = null,
+)
+
+@Serializable
+data class CastItemDto(
+    @SerialName("video_id") val videoId: String? = null,
+    val title: String? = null,
+    val channel: String? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("duration_s") val durationS: Int? = null,
+)
+
+@Serializable
+data class CastIdsDto(@SerialName("video_id") val videoId: String)
+
+@Serializable
+data class CastQueueBodyDto(
+    val version: Int,
+    val items: List<CastIdsDto>,
+    @SerialName("current_index") val currentIndex: Int,
+)
+
+@Serializable
+data class ExternalVideoDto(val videoId: String? = null)
 
 @Serializable
 data class BtDeviceDto(

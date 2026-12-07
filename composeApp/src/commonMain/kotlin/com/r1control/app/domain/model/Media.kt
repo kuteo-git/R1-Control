@@ -20,6 +20,8 @@ data class MediaState(
     /** 0..100 while [status] is `Downloading`; meaningless otherwise. */
     val downloadPercent: Int,
     val queue: List<Track>,
+    /** The myTube cast this song belongs to, whose queue is kept on its gateway. */
+    val cast: Cast,
 ) {
     /**
      * Whether the queue holds an item after the current one. A song that is not

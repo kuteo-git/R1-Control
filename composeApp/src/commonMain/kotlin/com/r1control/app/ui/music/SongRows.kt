@@ -48,6 +48,8 @@ import com.r1control.app.ui.theme.Tokens
  *
  * [onAdd] null draws no add button: a playlist's own page has no use for one.
  * [onMove] null draws no drag handle: a shuffled playing list has no order to drag.
+ * [removable] says no for a row whose X stays disabled: a cast's playing song.
+ * [onQueue] null draws no queue button: it is there only while a myTube cast plays.
  */
 fun LazyListScope.songItems(
     strings: Strings,
@@ -59,6 +61,8 @@ fun LazyListScope.songItems(
     onMove: ((from: Int, to: Int) -> Unit)?,
     onRemove: (Track) -> Unit,
     onAdd: ((Track) -> Unit)?,
+    removable: (Track) -> Boolean = { true },
+    onQueue: ((Track) -> Unit)? = null,
 ) {
     editableItems(
         items = songs.tracks,
@@ -68,13 +72,16 @@ fun LazyListScope.songItems(
         enabled = true,
         onMove = onMove ?: { _, _ -> },
         onRemove = onRemove,
-        canRemove = songs.canRemove,
+        canRemove = { songs.canRemove && removable(it) },
         handleLabel = { track -> strings.reorderSong(track.title) },
         removeLabel = { track -> strings.removeSong(track.title) },
         handle = onMove != null,
     ) { track ->
         // A tap is not possible mid-drag, so the index is read from the list, not from the drag's order.
         TrackRow(track, mark, Modifier.weight(1f)) { onPlay(songs.indexOf(track.id)) }
+        if (onQueue != null) {
+            IconTap(R1Icons.Queue, strings.addToCast, { onQueue(track) }, tint = Tokens.OnGroundMuted)
+        }
         if (onAdd != null) {
             IconTap(R1Icons.PlaylistAdd, strings.addToPlaylist, { onAdd(track) }, tint = Tokens.OnGroundMuted)
         }

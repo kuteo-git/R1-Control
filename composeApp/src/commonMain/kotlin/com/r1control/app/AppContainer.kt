@@ -4,6 +4,7 @@ import com.r1control.app.data.local.SettingsDataSource
 import com.r1control.app.data.remote.importDashboard
 import com.r1control.app.data.remote.newHaClient
 import com.r1control.app.data.remote.newHttpClient
+import com.r1control.app.data.repository.HttpCastRepository
 import com.r1control.app.data.repository.HttpSpeakerRepository
 import com.r1control.app.data.repository.HttpVoiceRepository
 import com.r1control.app.data.repository.SettingsHaLayoutRepository
@@ -15,6 +16,7 @@ import com.r1control.app.domain.repository.HaLayoutRepository
 import com.r1control.app.domain.repository.HaRepository
 import com.r1control.app.domain.repository.HaSettingsRepository
 import com.r1control.app.domain.repository.PreferencesRepository
+import com.r1control.app.domain.repository.CastRepository
 import com.r1control.app.domain.repository.SpeakerRepository
 import com.r1control.app.domain.usecase.ConnectHa
 import com.r1control.app.domain.usecase.Foreground
@@ -43,7 +45,8 @@ class AppContainer(
     val preferences: PreferencesRepository = SettingsPreferencesRepository(settings, nowMillis)
     /** Written from the platform's lifecycle by the app shell; polled reads wait for it. */
     val foreground = Foreground()
-    val speaker: SpeakerRepository = ForegroundSpeaker(HttpSpeakerRepository(httpClient, preferences), foreground)
+    val castRepository: CastRepository = HttpCastRepository(httpClient)
+    val speaker: SpeakerRepository = ForegroundSpeaker(HttpSpeakerRepository(httpClient, preferences, castRepository), foreground)
     val voices = VoiceCache(HttpVoiceRepository(httpClient))
 
     val searchMusic = SearchMusic(speaker, preferences, nowMillis)

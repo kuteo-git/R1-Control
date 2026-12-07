@@ -1,5 +1,6 @@
 package com.r1control.app.domain
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaStatus
@@ -54,7 +55,7 @@ class MusicStoreTest {
     private class Rig(scope: CoroutineScope, val speaker: FakeSpeaker, val prefs: MemoryPreferences, seed: Int = 1) {
         val feed = SpeakerFeed(speaker, scope)
         var clock = 1_000L
-        val store = MusicStore(speaker, prefs, feed, scope, Random(seed)) { clock++ }
+        val store = MusicStore(speaker, FakeCast(), prefs, feed, scope, Random(seed)) { clock++ }
 
         val lists: MusicLists get() = store.state.value
         val playlists get() = assertIs<Playlists.Readable>(lists.playlists)

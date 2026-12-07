@@ -1,0 +1,43 @@
+{
+  "id": "444b563d-3c32-4609-80c3-e15ec9efaf80",
+  "device": {
+    "id": "r1-living",
+    "name": "Loa R1",
+    "kind": "r1",
+    "online": true
+  },
+  "state": "playing",
+  "ended_reason": null,
+  "queue": [
+    {
+      "video_id": "pcTdo0o_VSc",
+      "title": "NHỮNG BÀI TÂN CỔ HAY NHẤT CỦA NS HỮU PHƯỚC",
+      "channel": "Nguyên Võ",
+      "thumbnail_url": "https://i.ytimg.com/vi/pcTdo0o_VSc/hqdefault.jpg",
+      "duration_s": 7196
+    },
+    {
+      "video_id": "sztIS5hUfDg",
+      "title": "Nỗi Buồn Chim Sáo- Phi Nhung",
+      "channel": "PHI NHUNG FAN CLUB",
+      "thumbnail_url": "/media/thumbnails/sztIS5hUfDg.jpg",
+      "duration_s": 279
+    },
+    {
+      "video_id": "oEOzh-_VTDM",
+      "title": "Lý Con Sáo Bạc Liêu- Phi Nhung",
+      "channel": "PHI NHUNG FAN CLUB",
+      "thumbnail_url": "/media/thumbnails/oEOzh-_VTDM.jpg",
+      "duration_s": 337
+    }
+  ],
+  "current_index": 0,
+  "position_s": 2169,
+  "duration_s": 7196,
+  "volume": 33,
+  "version": 1,
+  "started_by": "u_lm",
+  "updated_at": "2026-12-07T02:29:30Z",
+  "narration": true,
+  "narration_status": "off"
+}

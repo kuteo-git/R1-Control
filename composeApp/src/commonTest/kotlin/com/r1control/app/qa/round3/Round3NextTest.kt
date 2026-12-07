@@ -1,5 +1,6 @@
 package com.r1control.app.qa.round3
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaStatus
@@ -52,7 +53,7 @@ internal class RecordingSpeaker(private val answers: Boolean = false) : FakeSpea
 internal class StoreRig(scope: CoroutineScope, val speaker: RecordingSpeaker, val prefs: MemoryPreferences = MemoryPreferences()) {
     val feed = SpeakerFeed(speaker, scope)
     private var clock = 1_000L
-    val store = MusicStore(speaker, prefs, feed, scope, Random(7)) { clock++ }
+    val store = MusicStore(speaker, FakeCast(), prefs, feed, scope, Random(7)) { clock++ }
 
     init {
         scope.launch { store.canNext.collect {} }

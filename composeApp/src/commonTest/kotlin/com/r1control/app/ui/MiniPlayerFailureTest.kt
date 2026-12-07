@@ -25,7 +25,7 @@ class MiniPlayerFailureTest {
 
     private fun TestScope.mini(speaker: FakeSpeaker): MiniPlayerViewModel {
         val feed = SpeakerFeed(speaker, backgroundScope)
-        val vm = MiniPlayerViewModel(feed, speaker, musicStore(speaker, feed, backgroundScope), backgroundScope)
+        val vm = MiniPlayerViewModel(feed, musicStore(speaker, feed, backgroundScope), backgroundScope)
         backgroundScope.launch { vm.state.collect {} }
         return vm
     }

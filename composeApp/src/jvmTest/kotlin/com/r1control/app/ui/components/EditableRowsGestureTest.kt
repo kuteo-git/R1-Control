@@ -268,7 +268,7 @@ class EditableRowsGestureTest {
                         LazyColumn(Modifier.fillMaxSize(), state = list) {
                             editableItems(
                                 items, { "k:" + it.id }, drag, list, enabled = false, onMove = { f, t -> moves += f to t },
-                                onRemove = null, canRemove = false, handleLabel = { it.title }, removeLabel = { "" },
+                                onRemove = null, canRemove = { false }, handleLabel = { it.title }, removeLabel = { "" },
                             ) { androidx.compose.material3.Text(it.title) }
                         }
                     }

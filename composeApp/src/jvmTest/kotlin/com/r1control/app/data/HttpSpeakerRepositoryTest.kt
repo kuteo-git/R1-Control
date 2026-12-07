@@ -1,5 +1,6 @@
 package com.r1control.app.data
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.data.remote.newHttpClient
 import com.r1control.app.data.repository.HttpSpeakerRepository
 import com.r1control.app.data.repository.HttpVoiceRepository
@@ -38,7 +39,7 @@ class HttpSpeakerRepositoryTest {
             val (status, body) = handler(request)
             respond(body.encodeToByteArray(), status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        return HttpSpeakerRepository(newHttpClient(engine), prefs)
+        return HttpSpeakerRepository(newHttpClient(engine), prefs, FakeCast())
     }
 
     private val vietnamese = listOf(
@@ -226,7 +227,7 @@ class HttpSpeakerRepositoryTest {
 
     @Test fun aNetworkFailureIsUnreachable() = runTest {
         val engine = MockEngine { throw java.io.IOException("no route") }
-        val r = HttpSpeakerRepository(newHttpClient(engine), prefs)
+        val r = HttpSpeakerRepository(newHttpClient(engine), prefs, FakeCast())
         assertFailsWith<SpeakerException.Unreachable> { r.pause() }
     }
 
@@ -237,7 +238,7 @@ class HttpSpeakerRepositoryTest {
      */
     @Test fun aReadTheSpeakerNeverAnswersFailsWithinTwoSeconds() = runTest {
         val engine = MockEngine { kotlinx.coroutines.delay(30_000); respond("{}") }
-        val r = HttpSpeakerRepository(newHttpClient(engine), prefs)
+        val r = HttpSpeakerRepository(newHttpClient(engine), prefs, FakeCast())
         val started = kotlin.time.TimeSource.Monotonic.markNow()
         assertFailsWith<SpeakerException.Unreachable> { r.snapshot() }
         val took = started.elapsedNow()
@@ -250,7 +251,7 @@ class HttpSpeakerRepositoryTest {
             kotlinx.coroutines.delay(2_500)
             respond(fixture("search_thanh_ngan.json").encodeToByteArray(), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        val r = HttpSpeakerRepository(newHttpClient(engine), prefs)
+        val r = HttpSpeakerRepository(newHttpClient(engine), prefs, FakeCast())
         assertEquals("qkXf2c5mlA8", r.search("Thanh Ngân").first().id)
     }
 

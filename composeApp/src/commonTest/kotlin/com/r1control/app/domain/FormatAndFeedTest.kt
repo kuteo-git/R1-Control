@@ -1,5 +1,6 @@
 package com.r1control.app.domain
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.domain.model.MediaStatus
 import com.r1control.app.domain.model.NewsTime
 import com.r1control.app.domain.model.NowPlaying
@@ -83,7 +84,7 @@ class FormatTest {
 class TransportTest {
     @Test fun toggleDependsOnThePhase() = runTest {
         val s = FakeSpeaker()
-        val t = Transport(s)
+        val t = Transport(s, FakeCast(), SpeakerFeed(s, backgroundScope))
         t.toggle(NowPlaying.Phase.Playing)
         t.toggle(NowPlaying.Phase.Paused)
         assertEquals(CommandOutcome.Done, t.toggle(NowPlaying.Phase.Downloading(10)))
@@ -92,7 +93,7 @@ class TransportTest {
 
     @Test fun seekNeverGoesBelowZeroAndFailuresAreOutcomes() = runTest {
         val s = FakeSpeaker()
-        val t = Transport(s)
+        val t = Transport(s, FakeCast(), SpeakerFeed(s, backgroundScope))
         t.seek(-5)
         assertEquals(listOf("seek 0"), s.calls)
         s.commandFailure = unreachable

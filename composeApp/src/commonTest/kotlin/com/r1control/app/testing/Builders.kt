@@ -1,5 +1,7 @@
 package com.r1control.app.testing
 
+import com.r1control.app.domain.model.Cast
+import com.r1control.app.domain.repository.CastRepository
 import com.r1control.app.domain.model.AudioSettings
 import com.r1control.app.domain.model.BluetoothDevice
 import com.r1control.app.domain.model.BluetoothState
@@ -40,7 +42,8 @@ fun media(
     durationS: Int = 0,
     downloadPercent: Int = -1,
     queue: List<Track> = emptyList(),
-) = MediaState(status, videoId, title, "", "", durationS, positionS, downloadPercent, queue)
+    cast: Cast = Cast.None,
+) = MediaState(status, videoId, title, "", "", durationS, positionS, downloadPercent, queue, cast)
 
 fun bluetooth(
     incoming: String = "",
@@ -140,7 +143,8 @@ fun musicStore(
     feed: SpeakerFeed,
     scope: CoroutineScope,
     prefs: PreferencesRepository = MemoryPreferences(),
-) = MusicStore(speaker, prefs, feed, scope, Random(1)) { 1_000L }
+    cast: CastRepository = FakeCast(),
+) = MusicStore(speaker, cast, prefs, feed, scope, Random(1)) { 1_000L }
 
 /** A playlist the test needs to exist: [MusicStore.create] over readable playlists and a name that is not blank. */
 fun MusicStore.made(name: String, songs: List<Track>): PlaylistId {

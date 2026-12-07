@@ -1,5 +1,6 @@
 package com.r1control.app.qa.round3
 
+import com.r1control.app.testing.FakeCast
 import com.r1control.app.data.local.SettingsDataSource
 import com.r1control.app.data.local.SettingsKeys
 import com.r1control.app.data.repository.SettingsPreferencesRepository
@@ -46,7 +47,7 @@ class Round3StorageTest {
         val prefs = SettingsPreferencesRepository(disk) { clock }
         val speaker = FakeSpeaker()
         val feed = SpeakerFeed(speaker, backgroundScope)
-        val store = MusicStore(speaker, prefs, feed, backgroundScope, Random(3)) { clock }
+        val store = MusicStore(speaker, FakeCast(), prefs, feed, backgroundScope, Random(3)) { clock }
         val music = MusicViewModel(SearchMusic(speaker, prefs) { clock }, prefs, store, feed, backgroundScope)
         runCurrent()
         return Launch(store, music, speaker)
