@@ -4,6 +4,8 @@ import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.Track
 import com.r1control.app.domain.usecase.MusicStore
 import com.r1control.app.domain.usecase.SpeakerFeed
+import com.r1control.app.ui.CommandProblem
+import com.r1control.app.ui.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +31,11 @@ class NowPlayingViewModel(
     val mark: StateFlow<SongMark> = combine(store.state, feed.view) { lists, view -> songMarkOf(lists.request, view) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SongMark.None)
 
+    private val commandProblem = CommandProblem(feed, scope)
+
+    /** A cast's press the gateway refused or never got: the row stays as it was, and this says why. */
+    val problem: StateFlow<Problem> = commandProblem.flow
+
     /** Read at the press, not from what was last drawn: the list may have moved on since. */
     private fun current(): NowPlayingPage.FromApp? = nowPlayingPageOf(store.state.value, feed.view.value) as? NowPlayingPage.FromApp
 
@@ -37,7 +44,7 @@ class NowPlayingViewModel(
     /** A row of the playing list: plays from that place in the order the list is playing in. */
     fun onPlay(index: Int) {
         if (page() is NowPlayingPage.FromCast) {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castJump(index) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { commandProblem.report(store.castJump(index)) }
             return
         }
         val page = current() ?: return
@@ -51,7 +58,7 @@ class NowPlayingViewModel(
         val cast = page() as? NowPlayingPage.FromCast
         if (cast != null) {
             val index = cast.queue.indexOfFirst { it.id == track.id }
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castRemove(index) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { commandProblem.report(store.castRemove(index)) }
             return
         }
         val page = current() ?: return
@@ -61,7 +68,7 @@ class NowPlayingViewModel(
     /** Only a listed list offers the drag, so the indexes are the list's own. */
     fun onMove(from: Int, to: Int) {
         if (page() is NowPlayingPage.FromCast) {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { store.castMove(from, to) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { commandProblem.report(store.castMove(from, to)) }
             return
         }
         val page = current() ?: return

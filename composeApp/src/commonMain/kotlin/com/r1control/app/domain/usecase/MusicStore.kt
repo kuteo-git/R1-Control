@@ -405,8 +405,12 @@ class MusicStore(
     }
 
     /** Adds a song found on this phone to the cast's end, writing it to myTube's catalogue first. */
-    suspend fun castAdd(track: Track): CommandOutcome = castEdit { link, session ->
-        cast.replaceQueue(link, session.version, session.adding(cast.catalogue(link, track)))
+    suspend fun castAdd(track: Track): CommandOutcome = castEdit { link, _ ->
+        val id = cast.catalogue(link, track)
+        // Writing to the catalogue takes seconds, and a song that ends meanwhile moves the version:
+        // an add to the end is right over the queue as it is now, so that is what it is sent over.
+        val now = cast.session(link)
+        cast.replaceQueue(link, now.version, now.adding(id))
     }
 
     private suspend inline fun castEdit(

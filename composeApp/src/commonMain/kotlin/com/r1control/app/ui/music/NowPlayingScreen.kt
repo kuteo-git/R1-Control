@@ -34,7 +34,10 @@ import com.r1control.app.domain.model.PlaylistId
 import com.r1control.app.domain.model.SongList
 import com.r1control.app.domain.model.Track
 import com.r1control.app.domain.model.songKey
+import com.r1control.app.domain.repository.SpeakerException
+import com.r1control.app.ui.Problem
 import com.r1control.app.ui.components.Cover
+import com.r1control.app.ui.components.ProblemBanner
 import com.r1control.app.ui.components.ListDrag
 import com.r1control.app.ui.components.R1Icon
 import com.r1control.app.ui.components.TonalButton
@@ -44,6 +47,7 @@ import com.r1control.app.ui.i18n.EnglishStrings
 import com.r1control.app.ui.i18n.LocalStrings
 import com.r1control.app.ui.i18n.Strings
 import com.r1control.app.ui.i18n.VietnameseStrings
+import com.r1control.app.ui.i18n.describe
 import com.r1control.app.ui.icons.R1Icons
 import com.r1control.app.ui.theme.R1Theme
 import com.r1control.app.ui.theme.Radius
@@ -65,17 +69,20 @@ class NowPlayingActions(
 fun NowPlayingScreen(viewModel: NowPlayingViewModel, onOpenPlaylist: (PlaylistId) -> Unit, onFindSongs: () -> Unit) {
     val page by viewModel.state.collectAsState()
     val mark by viewModel.mark.collectAsState()
+    val problem by viewModel.problem.collectAsState()
     NowPlayingContent(
         page, mark,
         NowPlayingActions(
             onPlay = viewModel::onPlay, onMove = viewModel::onMove, onRemove = viewModel::onRemove,
             onOpenPlaylist = onOpenPlaylist, onFindSongs = onFindSongs,
         ),
+        problem,
     )
 }
 
+/** [problem] is a cast press the gateway refused or never got; the app's own lists mark their rows instead. */
 @Composable
-fun NowPlayingContent(page: NowPlayingPage, mark: SongMark, actions: NowPlayingActions) {
+fun NowPlayingContent(page: NowPlayingPage, mark: SongMark, actions: NowPlayingActions, problem: Problem = Problem.None) {
     val strings = LocalStrings.current
     when (page) {
         NowPlayingPage.Nothing -> Column(
@@ -118,6 +125,9 @@ fun NowPlayingContent(page: NowPlayingPage, mark: SongMark, actions: NowPlayingA
             PlayingList(songs, page.currentId) { list, drag ->
                 item(key = "header") {
                     Header(strings.playingFromMytube, songs.tracks.firstOrNull { it.id == page.currentId }, shuffled = false, onClick = null)
+                }
+                if (problem is Problem.Failed) {
+                    item(key = "problem") { ProblemBanner(strings.describe(problem.error), Modifier.padding(vertical = Space.Small)) }
                 }
                 // The lit row is the cast's place, not the speaker's id: that names the song, which a
                 // queue may hold twice, and reads `<id>~narrated` while narration plays.
@@ -237,6 +247,16 @@ private fun NowPlayingShuffledPreview() = PreviewHost(EnglishStrings) {
 private fun NowPlayingFromCastPreview() = PreviewHost(EnglishStrings) {
     val rows = castRows(tracks)
     NowPlayingContent(NowPlayingPage.FromCast(rows, rows[1].id), SongMark.None, NowPlayingActions())
+}
+
+@Preview
+@Composable
+private fun NowPlayingFromCastRefusedPreview() = PreviewHost(EnglishStrings) {
+    val rows = castRows(tracks)
+    NowPlayingContent(
+        NowPlayingPage.FromCast(rows, rows[1].id), SongMark.None, NowPlayingActions(),
+        Problem.Failed(SpeakerException.Refused("HTTP 409")),
+    )
 }
 
 @Preview

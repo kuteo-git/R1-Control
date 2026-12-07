@@ -15,6 +15,9 @@ class FakeCast(var session: CastSession = CastSession(emptyList(), 0, 1, ended =
     /** The catalogue's id for each YouTube id written; a song not listed keeps its own. */
     var catalogueIds: Map<String, String> = emptyMap()
 
+    /** Runs while a song is written to the catalogue, which takes the real gateway seconds. */
+    var whileCataloguing: () -> Unit = {}
+
     private fun record(call: String) {
         calls += call
         failure?.let { throw it }
@@ -37,6 +40,7 @@ class FakeCast(var session: CastSession = CastSession(emptyList(), 0, 1, ended =
 
     override suspend fun catalogue(link: CastLink.Mytube, track: Track): String {
         record("catalogue ${track.id}")
+        whileCataloguing()
         return catalogueIds[track.id] ?: track.id
     }
 }

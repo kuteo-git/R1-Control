@@ -102,8 +102,8 @@ android {
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
         // One number per release in five places: versionName, versionCode,
         // CFBundleShortVersionString, CFBundleVersion, APP_VERSION (VersionGuardTest).
-        versionCode = 9
-        versionName = "0.3.0"
+        versionCode = 10
+        versionName = "0.3.1"
     }
 
     signingConfigs {

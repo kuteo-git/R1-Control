@@ -1,6 +1,5 @@
 package com.r1control.app.ui.music
 
-import com.r1control.app.domain.usecase.CommandOutcome
 import com.r1control.app.domain.model.ListEdit
 import com.r1control.app.domain.model.ListRef
 import com.r1control.app.domain.model.MediaStatus
@@ -25,6 +24,7 @@ import com.r1control.app.domain.usecase.MusicStore
 import com.r1control.app.domain.usecase.SearchMusic
 import com.r1control.app.domain.usecase.SpeakerFeed
 import com.r1control.app.domain.usecase.SpeakerView
+import com.r1control.app.ui.CommandProblem
 import com.r1control.app.ui.Problem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -145,7 +145,7 @@ class MusicViewModel(
         data class Adding(val songs: List<Track>) : Ask
     }
 
-    private data class Own(val phase: MusicPhase, val recents: List<RecentSearch>, val ask: Ask, val castAdd: Problem = Problem.None)
+    private data class Own(val phase: MusicPhase, val recents: List<RecentSearch>, val ask: Ask)
 
     private val queryFlow = MutableStateFlow("")
     private val focusAsked = MutableStateFlow(false)
@@ -157,8 +157,11 @@ class MusicViewModel(
     /** The search field is to take focus: an empty playlist's "Find songs" sent the person here. */
     val focusSearch: StateFlow<Boolean> = focusAsked.asStateFlow()
 
-    val state: StateFlow<MusicState> = combine(own, store.state) { own, lists -> stateOf(own, lists) }
-        .stateIn(scope, SharingStarted.Eagerly, stateOf(own.value, store.state.value))
+    /** A song that could not be added to the cast's queue; it clears itself like any command's failure. */
+    private val castAdd = CommandProblem(feed, scope)
+
+    val state: StateFlow<MusicState> = combine(own, store.state, castAdd.flow) { own, lists, castAdd -> stateOf(own, lists, castAdd) }
+        .stateIn(scope, SharingStarted.Eagerly, stateOf(own.value, store.state.value, castAdd.flow.value))
 
     val mark: StateFlow<SongMark> = combine(store.state, feed.view) { lists, view -> songMarkOf(lists.request, view) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SongMark.None)
@@ -167,7 +170,7 @@ class MusicViewModel(
         scope.launch { loadRecents() }
     }
 
-    private fun stateOf(own: Own, lists: MusicLists): MusicState {
+    private fun stateOf(own: Own, lists: MusicLists, castAdd: Problem): MusicState {
         val phase = own.phase
         val results = if (phase is MusicPhase.Done) lists.songs(phase.ref) else SongList.Empty
         val shelf = when (val playlists = lists.playlists) {
@@ -184,7 +187,7 @@ class MusicViewModel(
                 },
             )
         }
-        return MusicState(phase, results, own.recents, shelf, picker, lists.request, own.castAdd)
+        return MusicState(phase, results, own.recents, shelf, picker, lists.request, castAdd)
     }
 
     fun onQuery(text: String) {
@@ -241,10 +244,7 @@ class MusicViewModel(
 
     /** Adds a result to the myTube cast's queue. */
     fun onQueue(track: Track) {
-        scope.launch {
-            val outcome = store.castAdd(track)
-            own.value = own.value.copy(castAdd = (outcome as? CommandOutcome.Failed)?.let { Problem.Failed(it.error) } ?: Problem.None)
-        }
+        scope.launch { castAdd.report(store.castAdd(track)) }
     }
 
     /** The handle's release, on the results on screen. */

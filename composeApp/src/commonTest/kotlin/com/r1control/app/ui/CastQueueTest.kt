@@ -18,6 +18,7 @@ import com.r1control.app.testing.media
 import com.r1control.app.testing.musicStore
 import com.r1control.app.testing.speakerSnapshot
 import com.r1control.app.testing.track
+import com.r1control.app.ui.Problem
 import com.r1control.app.ui.music.NowPlayingPage
 import com.r1control.app.ui.music.NowPlayingViewModel
 import com.r1control.app.ui.music.nowPlayingPageOf
@@ -148,6 +149,26 @@ class CastQueueTest {
         rig.cast.catalogueIds = mapOf("yt1" to "cat1")
         assertEquals(CommandOutcome.Done, rig.store.castAdd(track("yt1")))
         assertEquals(listOf("catalogue yt1", "queue v4 a,b,c,cat1 @1"), rig.cast.calls)
+    }
+
+    @Test fun aSongAddedWhileTheCastMovedOnGoesOnTheQueueAsItIsNow() = runTest {
+        // Writing to the catalogue takes the gateway seconds; a song that ends meanwhile moves the
+        // queue's version, and the add was refused as stale.
+        val rig = rig()
+        rig.cast.catalogueIds = mapOf("yt1" to "cat1")
+        rig.cast.whileCataloguing = { rig.cast.session = abc.copy(currentIndex = 2, version = 5) }
+        assertEquals(CommandOutcome.Done, rig.store.castAdd(track("yt1")))
+        assertEquals("queue v5 a,b,c,cat1 @2", rig.cast.calls.last())
+    }
+
+    @Test fun aRefusedEditOnTheNowPlayingPageSaysSo() = runTest {
+        // Two quick edits: the second carries the version the first one moved, and is refused.
+        val rig = rig()
+        val rows = assertIs<NowPlayingPage.FromCast>(nowPlayingPageOf(rig.store.state.value, rig.feed.view.value)).queue
+        rig.cast.failure = SpeakerException.Refused("HTTP 409")
+        rig.vm.onRemove(rows[0])
+        runCurrent()
+        assertIs<Problem.Failed>(rig.vm.problem.value, "the row stays where it was, and nothing says why")
     }
 
     @Test fun anEditOverAQueueThatChangedIsRefusedAndTheQueueIsReadAgain() = runTest {

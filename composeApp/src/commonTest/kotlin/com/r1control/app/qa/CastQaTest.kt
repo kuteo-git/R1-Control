@@ -23,6 +23,7 @@ import com.r1control.app.ui.music.nowPlayingPageOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -84,6 +85,22 @@ class CastQaTest {
         assertIs<Problem.Failed>(rig.music.state.value.problem)
         rig.cast.failure = null
         rig.music.onQueue(track("y"))
+        runCurrent()
+        assertEquals(Problem.None, rig.music.state.value.problem)
+    }
+
+    @Test fun aSongThatCouldNotBeQueuedStopsSayingSoOnceTheSpeakerAnswersAgain() = runTest {
+        // A command's failure clears itself: it stayed up until another song was queued.
+        val rig = rig()
+        rig.reads(Cast.Read(link, queue))
+        runCurrent()
+        rig.cast.failure = SpeakerException.Unreachable(Exception("down"))
+        rig.music.onQueue(track("x"))
+        runCurrent()
+        assertIs<Problem.Failed>(rig.music.state.value.problem)
+        rig.cast.failure = null
+        advanceTimeBy(4_001)
+        rig.reads(Cast.Read(link, queue))
         runCurrent()
         assertEquals(Problem.None, rig.music.state.value.problem)
     }
